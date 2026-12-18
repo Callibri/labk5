@@ -1,37 +1,68 @@
 'use strict';
+/*
+ * Статична демо-версія script.js для GitHub Pages.
+ * Логіка та сама, що в справжньому script.js (fetch → JSON → DOM без перезавантаження),
+ * але «сервер» замінено: список читається з movies.json, а api_add.php імітується в пам'яті.
+ */
 
 const resultsEl = document.getElementById('results');
 const searchEl  = document.getElementById('search');
 const summaryEl = document.getElementById('summary');
 const messageEl = document.getElementById('message');
 const formEl    = document.getElementById('add-form');
-const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
 
-let movies = [];            // фільми, що зараз показані
+let allMovies = [];     // «таблиця movies»
+let movies = [];        // фільми, що зараз показані
 let currentQuery = '';
-let requestCounter = 0;     // відкидаємо застарілі відповіді при швидкому введенні
 
 function showMessage(text, isError = true) {
-    messageEl.textContent = text;            // textContent, а не innerHTML — без XSS
+    messageEl.textContent = text;
     messageEl.className = 'message ' + (isError ? 'error' : 'ok');
     messageEl.hidden = false;
 }
 function clearMessage() { messageEl.hidden = true; }
 
-/** fetch + перевірка response.ok + розбір JSON; усі помилки → Error з текстом для користувача */
-async function requestJson(url, options) {
+/** Імітація api_list.php: фільтр за назвою + середній рейтинг жанру */
+async function fetchList(query) {
     let response;
     try {
-        response = await fetch(url, options);
+        response = await fetch('movies.json');
     } catch (err) {
         throw new Error('Не вдалося зв\'язатися із сервером. Перевірте з\'єднання.');
     }
-    let payload = null;
-    try { payload = await response.json(); } catch (err) { /* не JSON */ }
-    if (!response.ok || !payload || payload.success !== true) {
-        throw new Error((payload && payload.error) || `Помилка сервера (HTTP ${response.status})`);
+    if (!response.ok) throw new Error(`Помилка сервера (HTTP ${response.status})`);
+    if (allMovies.length === 0) {
+        const payload = await response.json();
+        allMovies = payload.data;
     }
-    return payload;
+    const q = query.toLowerCase();
+    return allMovies
+        .filter(m => m.title.toLowerCase().includes(q))
+        .map(m => ({ ...m, genre_avg_rating: genreAverage(m.genre) }));
+}
+
+function genreAverage(genre) {
+    const same = allMovies.filter(m => m.genre === genre);
+    return same.reduce((s, m) => s + Number(m.rating), 0) / same.length;
+}
+
+/** Імітація api_add.php: серверна валідація + «INSERT» */
+function fakeAdd(data) {
+    const errors = [];
+    const title = String(data.title || '').trim();
+    const director = String(data.director || '').trim();
+    const genre = String(data.genre || '').trim();
+    const year = Number(data.year);
+    const rating = Number(data.rating);
+    if (!title) errors.push('title');
+    if (!director) errors.push('director');
+    if (!genre) errors.push('genre');
+    if (!Number.isInteger(year) || year < 1888 || year > 2100) errors.push('year');
+    if (!(rating >= 1 && rating <= 10)) errors.push('rating');
+    if (errors.length) throw new Error('Некоректні або відсутні поля: ' + errors.join(', '));
+    const movie = { id: Math.max(0, ...allMovies.map(m => m.id)) + 1, title, director, year, genre, rating };
+    allMovies.push(movie);
+    return { ...movie, genre_avg_rating: genreAverage(genre) };
 }
 
 function createCard(movie) {
@@ -77,7 +108,6 @@ function renderMovies() {
     updateSummary();
 }
 
-/** Перераховане сервером середнє жанру → оновлюємо всі картки цього жанру без перезавантаження */
 function updateGenreAverage(genre, avg) {
     movies.forEach(m => { if (m.genre === genre) m.genre_avg_rating = avg; });
     resultsEl.querySelectorAll('.card').forEach(card => {
@@ -91,18 +121,14 @@ function updateGenreAverage(genre, avg) {
 }
 
 async function loadList(query = '') {
-    const myRequest = ++requestCounter;
     try {
-        const payload = await requestJson('api_list.php?q=' + encodeURIComponent(query));
-        if (myRequest !== requestCounter) return;        // прийшла застаріла відповідь
-        movies = payload.data;
+        movies = await fetchList(query);
         currentQuery = query;
         clearMessage();
         renderMovies();
     } catch (err) {
-        if (myRequest !== requestCounter) return;
         resultsEl.replaceChildren();
-        showMessage(err.message);                        // повідомлення на сторінці, а не лише в консолі
+        showMessage(err.message);
     }
 }
 
@@ -112,23 +138,17 @@ searchEl.addEventListener('input', () => {
     searchTimer = setTimeout(() => loadList(searchEl.value.trim()), 250);
 });
 
-formEl.addEventListener('submit', async (event) => {
-    event.preventDefault();                              // без перезавантаження сторінки
+formEl.addEventListener('submit', (event) => {
+    event.preventDefault();
     const data = Object.fromEntries(new FormData(formEl).entries());
     try {
-        const payload = await requestJson('api_add.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-            body: JSON.stringify(data),
-        });
-        const movie = payload.data;
-        // новий фільм показуємо лише якщо він відповідає поточному пошуку
+        const movie = fakeAdd(data);
         if (movie.title.toLowerCase().includes(currentQuery.toLowerCase())) {
             movies.push(movie);
             renderMovies();
             resultsEl.lastElementChild.classList.add('new');
         }
-        updateGenreAverage(movie.genre, movie.genre_avg_rating);   // перерахунок середнього в картках
+        updateGenreAverage(movie.genre, movie.genre_avg_rating);
         updateSummary();
         formEl.reset();
         showMessage(`Фільм «${movie.title}» додано.`, false);

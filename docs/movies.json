@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "data": [
+    {"id": 1, "title": "Форрест Гамп", "director": "Роберт Земекіс", "year": 1994, "genre": "Драма", "rating": 8.8},
+    {"id": 2, "title": "Матриця", "director": "Вачовскі", "year": 1999, "genre": "Фантастика", "rating": 8.7},
+    {"id": 3, "title": "Початок", "director": "Крістофер Нолан", "year": 2010, "genre": "Фантастика", "rating": 8.8},
+    {"id": 4, "title": "Леон", "director": "Люк Бессон", "year": 1994, "genre": "Бойовик", "rating": 8.5},
+    {"id": 5, "title": "Тіні забутих предків", "director": "Сергій Параджанов", "year": 1965, "genre": "Драма", "rating": 8.2}
+  ]
+}

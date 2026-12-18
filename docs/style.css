@@ -16,3 +16,4 @@ input, button { padding: .5rem; margin: .2rem; font-size: 1rem; }
 table { border-collapse: collapse; width: 100%; background: #fff; }
 th, td { border: 1px solid #ddd; padding: .4rem .6rem; text-align: left; }
 form.inline { display: inline; }
+.demo-note { background: #fff3cd; border: 1px solid #e6cf7a; padding: .6rem; border-radius: 6px; }

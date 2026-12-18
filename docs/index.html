@@ -1,22 +1,18 @@
-<?php
-declare(strict_types=1);
-require_once __DIR__ . '/bootstrap.php';
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'");
-header('X-Content-Type-Options: nosniff');
-?>
 <!doctype html>
 <html lang="uk">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="<?= e(csrfToken()) ?>">
-    <title>Кінотека — AJAX</title>
+    <title>Кінотека — AJAX (демо для GitHub Pages)</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
     <h1>Кінотека</h1>
-    <p><a href="movies.php">Класична версія (без AJAX)</a></p>
+    <p class="demo-note">Демо-версія для GitHub Pages: GitHub не виконує PHP і не має MySQL, тому замість
+        <code>api_list.php</code> дані беруться зі статичного <code>movies.json</code>, а «додавання» виконується в пам'яті
+        браузера (після перезавантаження зникає). Справжній PHP-код лабораторної — у файлах
+        <code>api_list.php</code>, <code>api_add.php</code>, <code>index.php</code>, <code>script.js</code> у корені репозиторію.</p>
 
     <input id="search" type="search" placeholder="Пошук за назвою фільму…" autocomplete="off" maxlength="100">
     <p id="summary" class="summary"></p>
